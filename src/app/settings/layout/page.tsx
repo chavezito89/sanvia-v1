@@ -4,7 +4,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { CheckCircle, XCircle, Palette, Check, Droplet, Percent } from "lucide-react";
+import { CheckCircle, XCircle, Palette, Check, Droplet, Percent, Upload } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,18 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+
 
 interface LayoutAsset {
   id: number;
@@ -74,12 +86,15 @@ export default function LayoutEditorPage() {
   
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [isWatermarkUploadDialogOpen, setIsWatermarkUploadDialogOpen] = React.useState(false);
+
+  const watermarkInputRef = React.useRef<HTMLInputElement>(null);
 
   const colorFilter = useColorizeImage(selectedFrameColor, BASE_FRAME_COLOR);
   const debounceTimer = React.useRef<NodeJS.Timeout | null>(null);
   
-  const fetchStorageAssets = async (folder: 'generic_watermarks') => {
-      const { data: fileList, error } = await supabase.storage.from('generic_assets').list(folder, {
+  const fetchStorageAssets = async (folder: 'generic_watermarks' | 'private_assets/watermarks') => {
+      const { data: fileList, error } = await supabase.storage.from(folder.startsWith('private') ? 'private_assets' : 'generic_assets').list(folder.split('/')[1] || '', {
           limit: 100,
       });
 
@@ -88,13 +103,16 @@ export default function LayoutEditorPage() {
           return [];
       }
       
-      const { data: { publicUrl } } = supabase.storage.from('generic_assets').getPublicUrl('');
+      const bucket = folder.startsWith('private') ? 'private_assets' : 'generic_assets';
+      const storageFolder = folder.split('/')[1] || '';
+
+      const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl('');
       
       const validFiles = fileList.filter(file => !file.name.startsWith('.'));
       
       const assets = validFiles.map(file => ({
           name: file.name,
-          url: `${publicUrl}/${folder}/${file.name}`
+          url: `${publicUrl}/${storageFolder ? storageFolder + '/' : ''}${file.name}`
       }));
       
       return assets;
@@ -105,12 +123,19 @@ export default function LayoutEditorPage() {
     setLoading(true);
     try {
       const layoutsPromise = supabase.from("layouts").select("id, name, preview_url, background_url, watermark_url");
-      const watermarksPromise = fetchStorageAssets("generic_watermarks");
+      const genericWatermarksPromise = fetchStorageAssets("generic_watermarks");
+      const privateWatermarksPromise = fetchStorageAssets("private_assets/watermarks");
       const settingsPromise = supabase.from("settings").select("id, layout_id, frame_color, frame_opacity, watermark_opacity").eq("id", 1).maybeSingle();
 
-      const [{ data: layoutsData, error: layoutsError }, watermarksData, { data: settingsData, error: settingsError }] = await Promise.all([
+      const [
+          { data: layoutsData, error: layoutsError }, 
+          genericWatermarks,
+          privateWatermarks,
+          { data: settingsData, error: settingsError }
+      ] = await Promise.all([
           layoutsPromise,
-          watermarksPromise,
+          genericWatermarksPromise,
+          privateWatermarksPromise,
           settingsPromise
       ]);
 
@@ -119,7 +144,7 @@ export default function LayoutEditorPage() {
 
       if (settingsError) throw settingsError;
       
-      setWatermarks(watermarksData || []);
+      setWatermarks([...genericWatermarks, ...privateWatermarks]);
 
       if (settingsData) {
         setSettings(settingsData);
@@ -236,6 +261,38 @@ export default function LayoutEditorPage() {
       const newOpacity = value[0];
       setWatermarkOpacity(newOpacity);
       handleSaveSettings({ watermark_opacity: newOpacity });
+  };
+
+   const handleFileUpload = async (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const file = watermarkInputRef.current?.files?.[0];
+
+      if (!file) {
+          toast({ title: "Error", description: "Por favor, selecciona un archivo.", variant: 'destructive' });
+          return;
+      }
+
+      const fileName = file.name.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
+      const filePath = `watermarks/${Date.now()}_${fileName}`;
+
+      try {
+          const { error: uploadError } = await supabase.storage
+              .from('private_assets')
+              .upload(filePath, file);
+
+          if (uploadError) throw uploadError;
+
+          toast({ title: "Éxito", description: `Marca de agua subida correctamente.` });
+          setIsWatermarkUploadDialogOpen(false);
+          // Refetch both watermark sources
+          const genericWatermarks = await fetchStorageAssets("generic_watermarks");
+          const privateWatermarks = await fetchStorageAssets("private_assets/watermarks");
+          setWatermarks([...genericWatermarks, ...privateWatermarks]);
+
+
+      } catch (error: any) {
+          toast({ title: "Error al subir", description: error.message, variant: 'destructive' });
+      }
   };
 
   const renderLayoutGrid = () => {
@@ -366,22 +423,52 @@ export default function LayoutEditorPage() {
     return (
         <Card>
             <CardHeader>
-                <div className="flex justify-between items-start">
-                    <div>
+                <div className="flex justify-between items-center">
+                    <div className="flex-1">
                         <CardTitle>Marcas de Agua</CardTitle>
-                        <CardDescription>Elige una marca de agua para la plantilla seleccionada. Se mostrará con opacidad.</CardDescription>
+                        <CardDescription>Elige o sube una marca de agua para la plantilla seleccionada.</CardDescription>
                     </div>
-                     {selectedWatermarkUrl && (
-                        <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            onClick={() => onSelectWatermark(null)}
-                            disabled={isSaving || !selectedLayoutId}
-                        >
-                            <XCircle className="mr-2 h-4 w-4"/>
-                            Quitar Selección
-                        </Button>
-                    )}
+                     <div className="flex items-center gap-2">
+                        <Dialog open={isWatermarkUploadDialogOpen} onOpenChange={setIsWatermarkUploadDialogOpen}>
+                            <DialogTrigger asChild>
+                                <Button size="sm" variant="outline" className="gap-1">
+                                    <Upload className="h-4 w-4" />
+                                    Subir Marca de Agua
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <form onSubmit={handleFileUpload}>
+                                    <DialogHeader>
+                                        <DialogTitle>Subir Nueva Marca de Agua</DialogTitle>
+                                        <DialogDescription>
+                                            El archivo se guardará de forma privada para tu uso.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="grid gap-4 py-4">
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="watermark-file" className="text-right">Archivo</Label>
+                                            <Input id="watermark-file" name="watermark-file" type="file" accept="image/png, image/jpeg, image/svg+xml" className="col-span-3" ref={watermarkInputRef} required/>
+                                        </div>
+                                    </div>
+                                    <DialogFooter>
+                                        <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                                        <Button type="submit">Subir</Button>
+                                    </DialogFooter>
+                                </form>
+                            </DialogContent>
+                        </Dialog>
+                        {selectedWatermarkUrl && (
+                            <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                onClick={() => onSelectWatermark(null)}
+                                disabled={isSaving || !selectedLayoutId}
+                            >
+                                <XCircle className="mr-2 h-4 w-4"/>
+                                Quitar Selección
+                            </Button>
+                        )}
+                     </div>
                 </div>
             </CardHeader>
             <CardContent>
@@ -392,7 +479,7 @@ export default function LayoutEditorPage() {
                 ) : watermarks.length === 0 ? (
                     <div className="text-center py-12 border-2 border-dashed rounded-lg">
                         <p className="text-muted-foreground">No hay marcas de agua disponibles.</p>
-                        <p className="text-sm text-muted-foreground mt-2">Un administrador puede subir marcas de agua desde la página de Admin.</p>
+                        <p className="text-sm text-muted-foreground mt-2">Sube tu primera marca de agua para empezar a personalizar.</p>
                     </div>
                 ) : (
                     <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
