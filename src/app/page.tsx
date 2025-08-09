@@ -154,7 +154,15 @@ export default function Home() {
 
       const prescriptionItems = data.medications.map(med => ({
         prescription_id: prescriptionData.id,
-        medication_details: med,
+        medication_details: {
+          name: med.name,
+          commercialName: med.commercialName,
+          dosage: med.dosage,
+          route: med.route,
+          frequency: med.frequency,
+          duration: med.duration,
+          indications: med.indications,
+        },
       }));
 
       const { error: itemsError } = await supabase
