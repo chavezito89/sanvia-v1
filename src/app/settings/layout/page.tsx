@@ -462,7 +462,6 @@ export default function LayoutEditorPage() {
                                             </div>
                                         )}
                                     </div>
-                                    <p className="text-xs text-muted-foreground text-center truncate px-1">{watermark.name}</p>
                                 </div>
                             )
                         })}
@@ -571,4 +570,3 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
-
