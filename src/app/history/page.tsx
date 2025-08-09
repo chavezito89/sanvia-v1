@@ -5,7 +5,7 @@ import * as React from "react";
 import { ListFilter, Search } from "lucide-react";
 import { format } from 'date-fns';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ interface Prescription {
   prescription_items: { medication_details: any }[];
 }
 
-export default function HistoryPage() {
+function HistoryPageContent() {
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([]);
   const [filteredPrescriptions, setFilteredPrescriptions] = React.useState<Prescription[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -53,6 +53,14 @@ export default function HistoryPage() {
   const [sortOption, setSortOption] = React.useState("newest");
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  React.useEffect(() => {
+    const patientName = searchParams.get('patientName');
+    if (patientName) {
+      setSearchTerm(patientName);
+    }
+  }, [searchParams]);
 
   React.useEffect(() => {
     const fetchHistory = async () => {
@@ -196,3 +204,13 @@ export default function HistoryPage() {
     </Card>
   );
 }
+
+
+export default function HistoryPage() {
+    return (
+        <React.Suspense fallback={<div>Cargando...</div>}>
+            <HistoryPageContent />
+        </React.Suspense>
+    )
+}
+

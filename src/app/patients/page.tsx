@@ -1,7 +1,8 @@
 
 "use client";
 
-import { PlusCircle, Edit } from "lucide-react";
+import { PlusCircle, Edit, History } from "lucide-react";
+import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -200,7 +201,13 @@ export default function PatientsPage() {
                     <TableCell>{p.age}</TableCell>
                     <TableCell>{p.weight} kg</TableCell>
                     <TableCell>{p.sex}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right space-x-2">
+                       <Button asChild variant="outline" size="sm">
+                          <Link href={`/history?patientName=${encodeURIComponent(p.name)}`} title="Ver historial del paciente">
+                            <History className="h-4 w-4 mr-2"/>
+                            Ver Historial
+                          </Link>
+                       </Button>
                       <Button variant="outline" size="sm" onClick={() => handleEditPatient(p)}>
                         <Edit className="h-4 w-4 mr-2"/>
                         Editar
@@ -250,4 +257,5 @@ export default function PatientsPage() {
     </>
   );
 }
+
 
