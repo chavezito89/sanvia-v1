@@ -4,7 +4,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { CheckCircle, XCircle, Palette, Check, Droplet, Percent, Upload } from "lucide-react";
+import { CheckCircle, XCircle, Palette, Check, Droplet, Percent, Upload, Info } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -35,6 +35,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 
 interface LayoutAsset {
@@ -59,16 +60,16 @@ interface Settings {
 }
 
 const PREDEFINED_COLORS = [
-  "#0da9f7", // Default Blue
-  "#1abc9c", // Teal
-  "#2ecc71", // Green
-  "#9b59b6", // Purple
-  "#e74c3c", // Red
-  "#f39c12", // Orange
-  "#e91e63", // Pink
-  "#7f8c8d", // Gray
-  "#3f51b5", // Indigo
-  "#f1c40f", // Yellow
+  "#0da9f7",
+  "#1abc9c",
+  "#2ecc71",
+  "#9b59b6",
+  "#e74c3c",
+  "#f39c12",
+  "#e91e63",
+  "#7f8c8d",
+  "#3f51b5",
+  "#f1c40f",
 ];
 
 
@@ -292,13 +293,17 @@ export default function LayoutEditorPage() {
       }
   };
 
-  const renderLayoutGrid = () => {
-    return (
+  const selectedLayout = layouts.find(l => l.id === selectedLayoutId);
+
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className="lg:col-span-2 space-y-8">
         <Card>
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
-                        <CardTitle>Plantillas de Receta</CardTitle>
+                        <CardTitle className="text-xl">Plantillas de Receta</CardTitle>
                         <CardDescription>Elige una plantilla. Si tiene un marco, podrás personalizar su color.</CardDescription>
                     </div>
                      {selectedLayoutId && (
@@ -316,8 +321,8 @@ export default function LayoutEditorPage() {
             </CardHeader>
             <CardContent>
                 {loading ? (
-                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                        {[...Array(5)].map((_, i) => <Skeleton key={i} className="aspect-[1/1.29] w-full" />)}
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {[...Array(4)].map((_, i) => <Skeleton key={i} className="aspect-[1/1.29] w-full rounded-lg" />)}
                     </div>
                 ) : layouts.length === 0 ? (
                     <div className="text-center py-12 border-2 border-dashed rounded-lg">
@@ -325,19 +330,19 @@ export default function LayoutEditorPage() {
                         <p className="text-sm text-muted-foreground mt-2">Un administrador necesita crear plantillas desde la página de Admin.</p>
                     </div>
                 ) : (
-                    <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+                    <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                         {layouts.map((layout) => {
                             const isSelected = selectedLayoutId === layout.id;
                             const hasFrame = !!layout.background_url;
                             const imageUrl = layout.preview_url || 'https://placehold.co/400x520.png';
                             
                             return (
-                                <div key={layout.id} className="flex flex-col gap-2">
+                                <div key={layout.id} className="space-y-2">
                                     <div
                                         className={cn(
-                                            "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden",
+                                            "relative rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden border-2",
                                             'aspect-[1/1.29]',
-                                            isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
+                                            isSelected ? "border-primary shadow-md" : "border-transparent hover:border-primary/50"
                                         )}
                                         onClick={() => onSelectLayout(layout)}
                                     >
@@ -352,60 +357,11 @@ export default function LayoutEditorPage() {
                                         />
                                         {isSelected && (
                                             <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                                                <CheckCircle className="h-10 w-10 text-white drop-shadow-lg" />
+                                                <CheckCircle className="h-10 w-10 text-white/90 drop-shadow-lg" />
                                             </div>
                                         )}
-                                        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs font-bold p-2 text-center truncate">
-                                            {layout.name}
-                                        </div>
                                     </div>
-                                    {isSelected && hasFrame && (
-                                      <div className="p-2 border rounded-md bg-muted/50 space-y-3">
-                                          <div>
-                                              <div className="flex items-center gap-2 mb-2">
-                                                  <Palette className="h-4 w-4 text-muted-foreground" />
-                                                  <Label className="text-sm">Color del Marco</Label>
-                                              </div>
-                                              <div className="grid grid-cols-5 gap-2">
-                                                  {PREDEFINED_COLORS.map(color => {
-                                                      const isColorSelected = selectedFrameColor === color;
-                                                      return (
-                                                          <button
-                                                              key={color}
-                                                              type="button"
-                                                              aria-label={`Color ${color}`}
-                                                              className={cn(
-                                                                  "w-full aspect-square rounded-md border-2 transition-all flex items-center justify-center",
-                                                                  isColorSelected ? "border-primary ring-2 ring-primary/50" : "border-gray-200"
-                                                              )}
-                                                              style={{ backgroundColor: color }}
-                                                              onClick={() => handleColorChange(color)}
-                                                          >
-                                                              {isColorSelected && <Check className="h-4 w-4 text-white mix-blend-difference" />}
-                                                          </button>
-                                                      )
-                                                  })}
-                                              </div>
-                                          </div>
-                                          <div>
-                                                <div className="flex items-center justify-between gap-2 mb-2">
-                                                    <div className="flex items-center gap-2">
-                                                        <Percent className="h-4 w-4 text-muted-foreground" />
-                                                        <Label htmlFor="frame-opacity-slider" className="text-sm">Opacidad del Marco</Label>
-                                                    </div>
-                                                    <span className="text-xs font-mono text-muted-foreground">{(frameOpacity * 100).toFixed(0)}%</span>
-                                                </div>
-                                                <Slider
-                                                  id="frame-opacity-slider"
-                                                  min={0}
-                                                  max={1}
-                                                  step={0.05}
-                                                  value={[frameOpacity]}
-                                                  onValueChange={handleFrameOpacityChange}
-                                                />
-                                          </div>
-                                      </div>
-                                    )}
+                                     <p className="text-sm font-medium text-center truncate px-1">{layout.name}</p>
                                 </div>
                             )
                         })}
@@ -413,16 +369,12 @@ export default function LayoutEditorPage() {
                 )}
             </CardContent>
         </Card>
-    )
-  }
 
-  const renderWatermarkGrid = () => {
-    return (
         <Card>
             <CardHeader>
                 <div className="flex justify-between items-center">
                     <div className="flex-1">
-                        <CardTitle>Marcas de Agua</CardTitle>
+                        <CardTitle className="text-xl">Marcas de Agua</CardTitle>
                         <CardDescription>Elige o sube una marca de agua para la plantilla seleccionada.</CardDescription>
                     </div>
                      <div className="flex items-center gap-2">
@@ -430,7 +382,7 @@ export default function LayoutEditorPage() {
                             <DialogTrigger asChild>
                                 <Button size="sm" variant="outline" className="gap-1">
                                     <Upload className="h-4 w-4" />
-                                    Subir Marca de Agua
+                                    Subir Marca
                                 </Button>
                             </DialogTrigger>
                             <DialogContent>
@@ -438,7 +390,7 @@ export default function LayoutEditorPage() {
                                     <DialogHeader>
                                         <DialogTitle>Subir Nueva Marca de Agua</DialogTitle>
                                         <DialogDescription>
-                                            El archivo se guardará de forma privada para tu uso.
+                                            El archivo se guardará de forma privada para tu uso. Se recomienda usar PNG con transparencia.
                                         </DialogDescription>
                                     </DialogHeader>
                                     <div className="grid gap-4 py-4">
@@ -470,8 +422,8 @@ export default function LayoutEditorPage() {
             </CardHeader>
             <CardContent>
                 {loading ? (
-                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                        {[...Array(5)].map((_, i) => <Skeleton key={i} className="aspect-video w-full" />)}
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {[...Array(4)].map((_, i) => <Skeleton key={i} className="aspect-video w-full rounded-lg" />)}
                     </div>
                 ) : watermarks.length === 0 ? (
                     <div className="text-center py-12 border-2 border-dashed rounded-lg">
@@ -479,60 +431,38 @@ export default function LayoutEditorPage() {
                         <p className="text-sm text-muted-foreground mt-2">Sube tu primera marca de agua para empezar a personalizar.</p>
                     </div>
                 ) : (
-                    <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+                    <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                         {watermarks.map((watermark) => {
                             const isSelected = selectedWatermarkUrl === watermark.url;
                             
                             return (
-                                <div key={watermark.url} className="flex flex-col gap-2">
+                                <div key={watermark.url} className="space-y-2">
                                     <div
+                                        title={watermark.name}
                                         className={cn(
-                                            "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden bg-slate-100",
+                                            "relative border-2 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden bg-slate-50",
                                             'aspect-video',
-                                            isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50",
+                                            isSelected ? "border-primary shadow-md" : "border-transparent hover:border-primary/50",
                                             !selectedLayoutId && "opacity-50 cursor-not-allowed"
                                         )}
-                                        onClick={() => onSelectWatermark(watermark)}
+                                        onClick={() => selectedLayoutId && onSelectWatermark(watermark)}
                                     >
                                         <Image
                                             src={watermark.url}
                                             alt={watermark.name}
                                             width={200}
                                             height={112}
-                                            className="object-contain w-full h-full p-2"
+                                            className="object-contain w-full h-full p-2 invert-0 dark:invert"
                                             unoptimized
-                                            style={ isSelected ? { opacity: watermarkOpacity, filter: colorFilter } : {}}
+                                            style={ (isSelected) ? { opacity: watermarkOpacity, filter: colorFilter } : {}}
                                         />
                                         {isSelected && (
                                             <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                                                <Droplet className="h-10 w-10 text-white drop-shadow-lg" />
+                                                <CheckCircle className="h-8 w-8 text-white/90 drop-shadow-lg" />
                                             </div>
                                         )}
-                                        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs font-bold p-1 text-center truncate">
-                                            {watermark.name}
-                                        </div>
                                     </div>
-                                    {isSelected && selectedLayoutId && (
-                                        <div className="p-2 border rounded-md bg-muted/50 space-y-3">
-                                            <div>
-                                                <div className="flex items-center justify-between gap-2 mb-2">
-                                                    <div className="flex items-center gap-2">
-                                                        <Percent className="h-4 w-4 text-muted-foreground" />
-                                                        <Label htmlFor="watermark-opacity-slider" className="text-sm">Opacidad Marca de Agua</Label>
-                                                    </div>
-                                                    <span className="text-xs font-mono text-muted-foreground">{(watermarkOpacity * 100).toFixed(0)}%</span>
-                                                </div>
-                                                <Slider
-                                                  id="watermark-opacity-slider"
-                                                  min={0}
-                                                  max={1}
-                                                  step={0.05}
-                                                  value={[watermarkOpacity]}
-                                                  onValueChange={handleWatermarkOpacityChange}
-                                                />
-                                          </div>
-                                        </div>
-                                    )}
+                                    <p className="text-xs text-muted-foreground text-center truncate px-1">{watermark.name}</p>
                                 </div>
                             )
                         })}
@@ -540,14 +470,105 @@ export default function LayoutEditorPage() {
                 )}
             </CardContent>
         </Card>
-    )
-  }
+      </div>
 
-  return (
-    <div className="grid grid-cols-1 gap-8">
-      {renderLayoutGrid()}
-      <Separator />
-      {renderWatermarkGrid()}
+      <div className="lg:col-span-1 sticky top-6 space-y-8">
+        <Card>
+            <CardHeader>
+                <CardTitle>Configuración</CardTitle>
+                <CardDescription>Ajusta los detalles de la plantilla seleccionada.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                {!selectedLayoutId ? (
+                     <Alert>
+                        <Info className="h-4 w-4" />
+                        <AlertTitle>Selecciona una Plantilla</AlertTitle>
+                        <AlertDescription>
+                            Elige una plantilla de la izquierda para empezar a personalizarla.
+                        </AlertDescription>
+                    </Alert>
+                ) : (
+                <>
+                    {selectedLayout?.background_url && (
+                    <div className="space-y-4">
+                        <h4 className="font-medium text-md">Marco</h4>
+                        <Separator />
+                        <div className="space-y-4">
+                             <Label className="flex items-center gap-2 text-sm">
+                                <Palette className="h-4 w-4 text-muted-foreground" />
+                                Color del Marco
+                            </Label>
+                            <div className="grid grid-cols-5 gap-2">
+                                {PREDEFINED_COLORS.map(color => {
+                                    const isColorSelected = selectedFrameColor === color;
+                                    return (
+                                        <button
+                                            key={color}
+                                            type="button"
+                                            aria-label={`Color ${color}`}
+                                            className={cn(
+                                                "w-full aspect-square rounded-md border-2 transition-all flex items-center justify-center",
+                                                isColorSelected ? "border-primary ring-2 ring-primary/50" : "border-gray-200"
+                                            )}
+                                            style={{ backgroundColor: color }}
+                                            onClick={() => handleColorChange(color)}
+                                        >
+                                            {isColorSelected && <Check className="h-4 w-4 text-white mix-blend-difference" />}
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                                <Label htmlFor="frame-opacity-slider" className="flex items-center gap-2 text-sm">
+                                  <Percent className="h-4 w-4 text-muted-foreground" />
+                                   Opacidad del Marco
+                                </Label>
+                                <span className="text-xs font-mono text-muted-foreground">{(frameOpacity * 100).toFixed(0)}%</span>
+                            </div>
+                            <Slider
+                              id="frame-opacity-slider"
+                              min={0.1}
+                              max={1}
+                              step={0.05}
+                              value={[frameOpacity]}
+                              onValueChange={handleFrameOpacityChange}
+                            />
+                        </div>
+                    </div>
+                    )}
+
+                    {selectedLayout?.watermark_url !== undefined && (
+                        <div className="space-y-4 pt-4">
+                            <h4 className="font-medium text-md">Marca de Agua</h4>
+                            <Separator />
+                             <div className="space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                    <Label htmlFor="watermark-opacity-slider" className="flex items-center gap-2 text-sm">
+                                       <Droplet className="h-4 w-4 text-muted-foreground" />
+                                       Opacidad de la Marca
+                                    </Label>
+                                    <span className="text-xs font-mono text-muted-foreground">{(watermarkOpacity * 100).toFixed(0)}%</span>
+                                </div>
+                                <Slider
+                                id="watermark-opacity-slider"
+                                min={0}
+                                max={1}
+                                step={0.05}
+                                value={[watermarkOpacity]}
+                                onValueChange={handleWatermarkOpacityChange}
+                                />
+                            </div>
+                        </div>
+                    )}
+                </>
+                )}
+            </CardContent>
+        </Card>
+      </div>
+
     </div>
   );
 }
+
