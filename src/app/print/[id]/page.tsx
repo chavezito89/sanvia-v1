@@ -453,7 +453,9 @@ export default function PrintPage() {
           }
         }
         
-        doc.save(`receta-${prescription.patient_details.name.replace(/\s/g, '_')}-${prescription.id}.pdf`);
+        doc.autoPrint();
+        window.open(doc.output('bloburl'), '_blank');
+
 
       } catch (err: any) {
          console.error('oops, something went wrong!', err);
@@ -480,11 +482,11 @@ export default function PrintPage() {
     <div className="bg-gray-100 min-h-screen p-4 sm:p-8">
        <div className="max-w-4xl mx-auto mb-4 flex justify-end items-center gap-4 print:hidden">
           <Button onClick={generatePdf} disabled={loading}>
-            {loading ? 'Generando...' : <><Printer className="mr-2 h-4 w-4" />Descargar PDF</>}
+            {loading ? 'Generando...' : <><Printer className="mr-2 h-4 w-4" />Imprimir</>}
           </Button>
         </div>
 
-        <div id="pdf-container" className="max-w-4xl mx-auto shadow-lg space-y-4 flex flex-col">
+        <div id="pdf-container" className="max-w-4xl mx-auto shadow-lg flex flex-col items-center">
           {paginatedItems.map((items, index) => (
              <DynamicLayoutRenderer 
                 key={index}
