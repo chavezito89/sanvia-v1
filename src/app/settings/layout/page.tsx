@@ -104,6 +104,7 @@ export default function LayoutEditorPage() {
           return [];
       }
       
+      // We need to construct the full URL for each file.
       const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl('');
       
       const validFiles = fileList.filter(file => !file.name.startsWith('.'));
