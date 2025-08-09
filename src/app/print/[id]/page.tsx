@@ -484,7 +484,7 @@ export default function PrintPage() {
           </Button>
         </div>
 
-        <div id="pdf-container" className="max-w-4xl mx-auto shadow-lg space-y-4">
+        <div id="pdf-container" className="max-w-4xl mx-auto shadow-lg space-y-4 flex flex-col">
           {paginatedItems.map((items, index) => (
              <DynamicLayoutRenderer 
                 key={index}
