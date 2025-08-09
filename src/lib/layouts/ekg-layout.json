@@ -1,7 +1,7 @@
 {
   "width": 816,
   "height": 1056,
-  "version": 1,
+  "version": 16,
   "backgroundColor": "#FFFFFF",
   "fontFamily": "Manrope, sans-serif",
   "itemsPerPage": 5,
@@ -14,10 +14,10 @@
       "applyColorFilter": true,
       "style": {
         "position": "absolute",
-        "top": "90px",
+        "top": "20px",
         "left": "60px",
-        "width": "150px",
-        "height": "60px"
+        "width": "270px",
+        "height": "108px"
       }
     },
     {
@@ -26,9 +26,9 @@
       "data": "<strong>{{settings.clinic_name}}</strong>",
       "style": {
         "position": "absolute",
-        "top": "95px",
+        "top": "55px",
         "right": "60px",
-        "fontSize": "18px",
+        "fontSize": "24px",
         "textAlign": "right"
       }
     },
@@ -38,9 +38,9 @@
       "data": "{{settings.address}}",
       "style": {
         "position": "absolute",
-        "top": "120px",
+        "top": "88px",
         "right": "60px",
-        "fontSize": "14px",
+        "fontSize": "19px",
         "color": "#555",
         "textAlign": "right"
       }
@@ -51,7 +51,7 @@
       "data": "<strong>{{settings.doctor_title}} {{settings.doctor_name}}</strong>",
       "style": {
         "position": "absolute",
-        "top": "180px",
+        "top": "160px",
         "left": "60px",
         "right": "60px",
         "fontSize": "22px",
@@ -64,7 +64,7 @@
       "data": "{{settings.specialty}} <br> Céd. Prof. {{settings.professional_id}}",
       "style": {
         "position": "absolute",
-        "top": "215px",
+        "top": "195px",
         "left": "60px",
         "right": "60px",
         "fontSize": "14px",
@@ -78,7 +78,7 @@
       "type": "text",
       "style": {
         "position": "absolute",
-        "top": "280px",
+        "top": "250px",
         "left": "60px",
         "right": "60px",
         "display": "grid",
@@ -95,7 +95,7 @@
       "data": "<strong>Rx.</strong>",
       "style": {
         "position": "absolute",
-        "top": "350px",
+        "top": "310px",
         "left": "60px",
         "fontSize": "16px"
       }
@@ -105,7 +105,7 @@
       "type": "medications",
       "style": {
         "position": "absolute",
-        "top": "380px",
+        "top": "340px",
         "left": "60px",
         "right": "60px",
         "display": "flex",
@@ -137,5 +137,58 @@
       }
     }
   ],
-  "footerElements": []
+  "footerElements": [
+    {
+      "id": "signature_image",
+      "type": "image",
+      "data": "{{settings.signature_url}}",
+      "style": {
+        "position": "absolute",
+        "left": "50%",
+        "transform": "translateX(-50%)",
+        "bottom": "115px",
+        "width": "200px",
+        "height": "80px"
+      }
+    },
+    {
+      "id": "signature_line",
+      "type": "divider",
+      "style": {
+        "position": "absolute",
+        "left": "calc(50% - 150px)",
+        "bottom": "110px",
+        "width": "300px",
+        "height": "2px",
+        "backgroundColor": "#383838"
+      }
+    },
+    {
+      "id": "signature_name",
+      "type": "text",
+      "data": "<strong style='font-weight: 0; color: #000000;'>{{settings.doctor_title}} {{settings.doctor_name}}</strong>",
+      "style": {
+        "position": "absolute",
+        "left": "50%",
+        "transform": "translateX(-50%)",
+        "bottom": "90px",
+        "fontSize": "14px",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "footer_contact",
+      "type": "text",
+      "data": "<div style='display: flex; justify-content: center; align-items: center; gap: 20px;'><span style='display: flex; align-items: center; gap: 5px;'><svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'></path></svg> Tel: {{settings.phone}}</span><span style='display: flex; align-items: center; gap: 5px;'><svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect width='20' height='16' x='2' y='4' rx='2'></rect><path d='m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7'></path></svg> Email: {{settings.email}}</span></div>",
+      "style": {
+        "position": "absolute",
+        "bottom": "50px",
+        "left": "60px",
+        "right": "60px",
+        "textAlign": "center",
+        "fontSize": "13px",
+        "color": "#000000"
+      }
+    }
+  ]
 }
