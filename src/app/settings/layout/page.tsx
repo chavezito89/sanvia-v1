@@ -109,6 +109,7 @@ export default function LayoutEditorPage() {
       
       const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl('');
       
+      // Filter out placeholder files like .gitkeep
       const validFiles = fileList.filter(file => !file.name.startsWith('.'));
       
       const assets = validFiles.map(file => ({
@@ -546,7 +547,7 @@ export default function LayoutEditorPage() {
                     </div>
                     )}
 
-                    {selectedLayout?.watermark_url !== undefined && (
+                    {selectedWatermarkUrl && (
                         <div className="space-y-4 pt-4">
                             <h4 className="font-medium text-md">Marca de Agua</h4>
                             <Separator />
