@@ -478,7 +478,7 @@ export default function Home() {
       <div className="hidden lg:block sticky top-6">
         <Card className="overflow-hidden">
           <CardHeader>
-            <CardTitle>Vista Previa</CardTitle>
+            <CardTitle>Resumen</CardTitle>
           </CardHeader>
           <CardContent>
              <SimplePreview form={form} />
@@ -537,5 +537,3 @@ function SimplePreview({ form }: { form: any }) {
     </div>
   );
 }
-
-    
