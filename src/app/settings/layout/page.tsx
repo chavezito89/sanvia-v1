@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Switch } from "@/components/ui/switch";
 
 
 interface LayoutAsset {
@@ -57,6 +58,7 @@ interface Settings {
   frame_color?: string | null;
   frame_opacity?: number | null;
   watermark_opacity?: number | null;
+  apply_watermark_color?: boolean | null;
 }
 
 const PREDEFINED_COLORS = [
@@ -84,6 +86,7 @@ export default function LayoutEditorPage() {
   const [selectedWatermarkUrl, setSelectedWatermarkUrl] = React.useState<string | null>(null);
   const [frameOpacity, setFrameOpacity] = React.useState(1);
   const [watermarkOpacity, setWatermarkOpacity] = React.useState(0.1);
+  const [applyWatermarkColor, setApplyWatermarkColor] = React.useState(true);
   
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -104,7 +107,6 @@ export default function LayoutEditorPage() {
           return [];
       }
       
-      // We need to construct the full URL for each file.
       const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl('');
       
       const validFiles = fileList.filter(file => !file.name.startsWith('.'));
@@ -124,7 +126,7 @@ export default function LayoutEditorPage() {
       const layoutsPromise = supabase.from("layouts").select("id, name, preview_url, background_url, watermark_url");
       const genericWatermarksPromise = fetchStorageAssets("generic_assets", "generic_watermarks");
       const privateWatermarksPromise = fetchStorageAssets("private_assets", "watermarks");
-      const settingsPromise = supabase.from("settings").select("id, layout_id, frame_color, frame_opacity, watermark_opacity").eq("id", 1).maybeSingle();
+      const settingsPromise = supabase.from("settings").select("id, layout_id, frame_color, frame_opacity, watermark_opacity, apply_watermark_color").eq("id", 1).maybeSingle();
 
       const [
           { data: layoutsData, error: layoutsError }, 
@@ -151,6 +153,8 @@ export default function LayoutEditorPage() {
         if (settingsData.frame_color) setSelectedFrameColor(settingsData.frame_color);
         if (settingsData.frame_opacity !== null) setFrameOpacity(settingsData.frame_opacity);
         if (settingsData.watermark_opacity !== null) setWatermarkOpacity(settingsData.watermark_opacity);
+        if (settingsData.apply_watermark_color !== null) setApplyWatermarkColor(settingsData.apply_watermark_color as boolean);
+
       } else {
         setSettings({ id: 1 });
       }
@@ -212,7 +216,6 @@ export default function LayoutEditorPage() {
     try {
         const { error } = await supabase.from('layouts').update(updates).eq('id', layoutId);
         if (error) throw error;
-        // Also update local state to reflect change
         setLayouts(prev => prev.map(l => l.id === layoutId ? {...l, ...updates} : l));
         toast({ title: "Guardado", description: "La marca de agua se ha actualizado." });
     } catch(error: any) {
@@ -261,6 +264,11 @@ export default function LayoutEditorPage() {
       setWatermarkOpacity(newOpacity);
       handleSaveSettings({ watermark_opacity: newOpacity });
   };
+   
+  const handleApplyWatermarkColorChange = (checked: boolean) => {
+      setApplyWatermarkColor(checked);
+      handleSaveSettings({ apply_watermark_color: checked });
+  }
 
    const handleFileUpload = async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -283,7 +291,6 @@ export default function LayoutEditorPage() {
 
           toast({ title: "Éxito", description: `Marca de agua subida correctamente.` });
           setIsWatermarkUploadDialogOpen(false);
-          // Refetch both watermark sources
           const genericWatermarks = await fetchStorageAssets("generic_assets", "generic_watermarks");
           const privateWatermarks = await fetchStorageAssets("private_assets", "watermarks");
           setWatermarks([...genericWatermarks, ...privateWatermarks]);
@@ -455,7 +462,7 @@ export default function LayoutEditorPage() {
                                             height={112}
                                             className="object-contain w-full h-full p-2 invert-0 dark:invert"
                                             unoptimized
-                                            style={ (isSelected) ? { opacity: watermarkOpacity, filter: colorFilter } : {}}
+                                            style={ (isSelected) ? { opacity: watermarkOpacity, filter: applyWatermarkColor ? colorFilter : 'none' } : {}}
                                         />
                                         {isSelected && (
                                             <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
@@ -559,6 +566,10 @@ export default function LayoutEditorPage() {
                                 value={[watermarkOpacity]}
                                 onValueChange={handleWatermarkOpacityChange}
                                 />
+                            </div>
+                            <div className="flex items-center space-x-2 pt-2">
+                                <Switch id="apply-watermark-color" checked={applyWatermarkColor} onCheckedChange={handleApplyWatermarkColorChange}/>
+                                <Label htmlFor="apply-watermark-color">Aplicar Color del Marco</Label>
                             </div>
                         </div>
                     )}

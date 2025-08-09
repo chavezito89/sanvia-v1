@@ -37,6 +37,7 @@ export interface SettingsData {
   frame_color?: string;
   frame_opacity?: number;
   watermark_opacity?: number;
+  apply_watermark_color?: boolean;
 }
 
 
@@ -181,7 +182,6 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
             content = element.content || '';
         }
         
-        // Conditional display based on handlebars template in style
         if (style.display && typeof style.display === 'string' && style.display.includes('{{')) {
             try {
                 style.display = getTemplate(style.display)(renderContext) as any;
@@ -291,7 +291,7 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         backgroundSize: '50%',
         opacity: settings.watermark_opacity ?? 0.1,
         zIndex: 0,
-        filter: colorFilter,
+        filter: settings.apply_watermark_color ? colorFilter : 'none',
     }
 
 
@@ -352,7 +352,7 @@ export default function PrintPage() {
         
         const { data: settingsData, error: settingsError } = await supabase
             .from("settings")
-            .select("id, layout_id, frame_color, signature_url, logo_url, frame_opacity, watermark_opacity")
+            .select("id, layout_id, frame_color, signature_url, logo_url, frame_opacity, watermark_opacity, apply_watermark_color")
             .eq("id", 1)
             .maybeSingle();
         if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);
@@ -419,7 +419,7 @@ export default function PrintPage() {
       setLoading(true);
 
       const { prescription, layout } = data;
-      const pdfWidth = layout.content.width * (72 / 96); // Convert px to points (assuming 96 DPI)
+      const pdfWidth = layout.content.width * (72 / 96); 
       const pdfHeight = layout.content.height * (72 / 96);
 
 
