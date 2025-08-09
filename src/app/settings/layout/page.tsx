@@ -93,26 +93,23 @@ export default function LayoutEditorPage() {
   const colorFilter = useColorizeImage(selectedFrameColor, BASE_FRAME_COLOR);
   const debounceTimer = React.useRef<NodeJS.Timeout | null>(null);
   
-  const fetchStorageAssets = async (folder: 'generic_watermarks' | 'private_assets/watermarks') => {
-      const { data: fileList, error } = await supabase.storage.from(folder.startsWith('private') ? 'private_assets' : 'generic_assets').list(folder.split('/')[1] || '', {
+  const fetchStorageAssets = async (bucket: 'generic_assets' | 'private_assets', folder: string) => {
+      const { data: fileList, error } = await supabase.storage.from(bucket).list(folder, {
           limit: 100,
       });
 
       if (error) {
-          console.error(`Error fetching ${folder}:`, error);
+          console.error(`Error fetching ${bucket}/${folder}:`, error);
           return [];
       }
       
-      const bucket = folder.startsWith('private') ? 'private_assets' : 'generic_assets';
-      const storageFolder = folder.split('/')[1] || '';
-
       const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl('');
       
       const validFiles = fileList.filter(file => !file.name.startsWith('.'));
       
       const assets = validFiles.map(file => ({
           name: file.name,
-          url: `${publicUrl}/${storageFolder ? storageFolder + '/' : ''}${file.name}`
+          url: `${publicUrl}/${folder}/${file.name}`
       }));
       
       return assets;
@@ -123,8 +120,8 @@ export default function LayoutEditorPage() {
     setLoading(true);
     try {
       const layoutsPromise = supabase.from("layouts").select("id, name, preview_url, background_url, watermark_url");
-      const genericWatermarksPromise = fetchStorageAssets("generic_watermarks");
-      const privateWatermarksPromise = fetchStorageAssets("private_assets/watermarks");
+      const genericWatermarksPromise = fetchStorageAssets("generic_assets", "generic_watermarks");
+      const privateWatermarksPromise = fetchStorageAssets("private_assets", "watermarks");
       const settingsPromise = supabase.from("settings").select("id, layout_id, frame_color, frame_opacity, watermark_opacity").eq("id", 1).maybeSingle();
 
       const [
@@ -285,8 +282,8 @@ export default function LayoutEditorPage() {
           toast({ title: "Éxito", description: `Marca de agua subida correctamente.` });
           setIsWatermarkUploadDialogOpen(false);
           // Refetch both watermark sources
-          const genericWatermarks = await fetchStorageAssets("generic_watermarks");
-          const privateWatermarks = await fetchStorageAssets("private_assets/watermarks");
+          const genericWatermarks = await fetchStorageAssets("generic_assets", "generic_watermarks");
+          const privateWatermarks = await fetchStorageAssets("private_assets", "watermarks");
           setWatermarks([...genericWatermarks, ...privateWatermarks]);
 
 
