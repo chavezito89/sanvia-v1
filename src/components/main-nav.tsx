@@ -56,7 +56,9 @@ export function MainNav() {
   ];
 
   return (
-    <nav className="flex flex-col items-center gap-2 px-2 sm:py-5">
+    <>
+    {/* Desktop Nav */}
+    <nav className="hidden sm:flex sm:flex-col sm:items-center sm:gap-2 sm:px-2 sm:py-5">
       {navLinks.map(({ href, label, icon: Icon }) => (
         <Tooltip key={href}>
           <TooltipTrigger asChild>
@@ -75,5 +77,22 @@ export function MainNav() {
         </Tooltip>
       ))}
     </nav>
+    {/* Mobile Nav */}
+     <nav className="sm:hidden flex flex-col gap-4 px-2 py-5">
+        {navLinks.map(({ href, label, icon: Icon }) => (
+             <Link
+              key={href}
+              href={href}
+              className={cn(
+                "flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground",
+                 pathname === href && "text-foreground"
+              )}
+            >
+              <Icon className="h-5 w-5" />
+              {label}
+            </Link>
+        ))}
+    </nav>
+    </>
   );
 }
